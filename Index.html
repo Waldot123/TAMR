@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="TAMR">
+  <meta name="theme-color" content="#0f0d0a">
+  <title>TAMR — Date Import</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=EB+Garamond:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    /* ── Variables ── */
+    :root {
+      --bg:         #0f0d0a;
+      --surface:    #1c1710;
+      --border:     #2e2418;
+      --amber:      #e8c07a;
+      --orange:     #c8923a;
+      --green:      #6dbf8a;
+      --green-dim:  #1a3020;
+      --green-bdr:  #2a5a30;
+      --red:        #e07a7a;
+      --red-dim:    #3a1212;
+      --red-bdr:    #6a2020;
+      --blue:       #7ab4e8;
+      --blue-dim:   #122030;
+      --blue-bdr:   #1a4060;
+      --muted:      #7a6248;
+      --dim:        #4a3a28;
+      --text:       #f5ede0;
+      --inp:        #110e0a;
+      --safe-b:     env(safe-area-inset-bottom, 0px);
+      --safe-t:     env(safe-area-inset-top, 44px);
+      --font-body:  'EB Garamond', Georgia, serif;
+      --font-disp:  'Playfair Display', Georgia, serif;
+      --radius:     16px;
+      --radius-sm:  12px;
+    }
+
+```
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-body); overflow: hidden; }
+
+/* ── Layout ── */
+#app          { max-width: 430px; margin: 0 auto; height: 100%; display: flex; flex-direction: column; }
+#safe-top     { height: var(--safe-t); background: var(--bg); flex-shrink: 0; }
+#scroll-body  { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 110px; }
+.page         { display: none; padding: 0 16px; }
+.page.active  { display: block; }
+
+/* ── Cards ── */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+
+/* ── KPI Grid ── */
+.kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 14px; }
+.kpi-icon { font-size: 22px; margin-bottom: 6px; }
+.kpi-lbl  { font-size: 11px; color: var(--muted); letter-spacing: .07em; text-transform: uppercase; margin-bottom: 4px; }
+.kpi-val  { font-family: var(--font-disp); font-size: 22px; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+.kpi-sub  { font-size: 11px; color: var(--dim); }
+
+/* ── Insight Strip ── */
+.insight-strip { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+.insight      { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 10px; text-align: center; }
+.insight-lbl  { font-size: 10px; color: var(--muted); letter-spacing: .07em; text-transform: uppercase; margin-bottom: 4px; }
+.insight-val  { font-family: var(--font-disp); font-size: 14px; font-weight: 700; line-height: 1.2; }
+.insight-sub  { font-size: 10px; color: var(--dim); margin-top: 3px; }
+
+/* ── Section / Page Headings ── */
+.sec-head     { font-size: 11px; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 10px; }
+.pg-head      { padding: 4px 0 14px; }
+.pg-head h2   { font-family: var(--font-disp); font-size: 26px; color: var(--amber); font-weight: 400; margin-bottom: 3px; }
+.pg-head p    { font-size: 12px; color: #5a4a38; }
+
+/* ── Search ── */
+.search-wrap       { position: relative; margin-bottom: 14px; }
+.search-wrap input { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 11px 14px 11px 38px; color: var(--text); font-size: 15px; font-family: var(--font-body); outline: none; -webkit-appearance: none; }
+.search-icon       { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-size: 15px; pointer-events: none; }
+
+/* ── Filter Pills ── */
+.filter-pills { display: flex; gap: 6px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
+.filter-pills::-webkit-scrollbar { display: none; }
+.pill        { background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; font-size: 12px; color: var(--muted); cursor: pointer; white-space: nowrap; font-family: var(--font-body); }
+.pill.active { background: var(--orange); border-color: var(--orange); color: #fff; }
+
+/* ── Alerts ── */
+.alert             { background: #231508; border: 1px solid #7a4010; border-radius: 14px; padding: 12px 16px; display: flex; gap: 10px; align-items: flex-start; margin-bottom: 12px; }
+.alert-icon        { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+.alert-title       { font-size: 13px; color: #e8a050; font-weight: 600; }
+.alert-body        { font-size: 12px; color: #9a7040; margin-top: 2px; }
+.outstanding-alert { background: var(--blue-dim); border: 1px solid var(--blue-bdr); border-radius: 14px; padding: 12px 16px; display: flex; gap: 10px; align-items: center; margin-bottom: 12px; cursor: pointer; }
+
+/* ── Swipe to Reveal ── */
+.swipe-container                   { position: relative; overflow: hidden; border-radius: var(--radius); margin-bottom: 10px; }
+.swipe-actions                     { position: absolute; right: 0; top: 0; bottom: 0; display: flex; align-items: stretch; z-index: 1; }
+.swipe-btn                         { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 16px; cursor: pointer; gap: 3px; min-width: 64px; }
+.swipe-btn span                    { font-size: 18px; }
+.swipe-btn small                   { font-size: 10px; letter-spacing: .05em; text-transform: uppercase; }
+.swipe-edit                        { background: #1e3060; color: var(--blue); }
+.swipe-delete                      { background: var(--red-dim); color: var(--red); }
+.swipe-content                     { position: relative; z-index: 2; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); transition: transform .25s cubic-bezier(.32,.72,0,1); will-change: transform; }
+.swipe-container.swiped .swipe-content { transform: translateX(-128px); }
+
+/* ── Batch Card ── */
+.batch-card   { padding: 16px; cursor: pointer; }
+.batch-top    { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.batch-left   { display: flex; align-items: center; gap: 12px; }
+.batch-emoji  { font-size: 30px; }
+.batch-name   { font-size: 15px; color: var(--text); font-weight: 600; margin-bottom: 2px; }
+.batch-origin { font-size: 12px; color: var(--muted); }
+.batch-ref    { font-size: 11px; color: var(--orange); font-family: monospace; margin-top: 1px; }
+.batch-val    { font-family: var(--font-disp); font-size: 17px; color: var(--amber); font-weight: 700; text-align: right; }
+.batch-cost   { font-size: 11px; color: #5a4a38; margin-top: 2px; text-align: right; }
+.progress-bar  { height: 5px; background: #2a2018; border-radius: 999px; overflow: hidden; margin-bottom: 8px; }
+.progress-fill { height: 100%; border-radius: 999px; transition: width .5s; }
+.batch-footer  { display: flex; justify-content: space-between; font-size: 12px; }
+.expiry-tag    { font-size: 10px; border-radius: 999px; padding: 2px 8px; margin-top: 6px; display: inline-block; }
+.expiry-ok     { background: #1a3020; color: var(--green); }
+.expiry-warn   { background: #3a2010; color: #e8a050; }
+.expiry-bad    { background: var(--red-dim); color: var(--red); }
+
+/* ── Sale Row ── */
+.sale-row          { padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; background: var(--surface); }
+.sale-row + .sale-row { border-top: 1px solid #201a12; }
+.sale-left         { display: flex; align-items: center; gap: 10px; }
+.sale-emoji        { font-size: 22px; }
+.sale-variety      { font-size: 14px; color: var(--text); }
+.sale-meta         { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.sale-amount       { font-family: var(--font-disp); font-size: 15px; color: var(--green); font-weight: 700; text-align: right; }
+.sale-right-sub    { font-size: 11px; text-align: right; margin-top: 2px; }
+
+/* ── Payment Badge ── */
+.pay-badge    { font-size: 10px; border-radius: 999px; padding: 2px 8px; font-weight: 600; letter-spacing: .04em; display: inline-block; }
+.pay-paid     { background: #1a3020; color: var(--green); }
+.pay-invoiced { background: var(--blue-dim); color: var(--blue); }
+.pay-pending  { background: #3a2a10; color: #e8a050; }
+
+/* ── Bottom Nav ── */
+#bottom-nav    { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; background: rgba(15,13,10,.92); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border-top: 1px solid var(--border); z-index: 50; padding-bottom: max(var(--safe-b), 16px); }
+.nav-inner     { display: flex; align-items: center; padding: 8px 0 0; }
+.nav-btn       { flex: 1; background: none; border: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; color: var(--dim); font-family: var(--font-body); transition: color .18s; }
+.nav-btn.active { color: var(--amber); }
+.nav-emoji     { font-size: 24px; filter: grayscale(1) opacity(.4); transition: filter .18s; }
+.nav-btn.active .nav-emoji { filter: none; }
+.nav-label     { font-size: 10px; letter-spacing: .07em; text-transform: uppercase; }
+.nav-add       { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.nav-add-row   { display: flex; gap: 6px; }
+.add-s         { background: var(--green-dim); border: 1px solid var(--green-bdr); border-radius: 10px; color: var(--green); font-size: 15px; font-weight: 700; cursor: pointer; padding: 5px 11px; font-family: var(--font-body); }
+.add-l         { background: var(--orange); border: none; border-radius: 10px; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; padding: 5px 11px; font-family: var(--font-body); }
+.nav-add-lbl   { font-size: 10px; color: var(--dim); letter-spacing: .07em; text-transform: uppercase; }
+
+/* ── Sheet / Overlay ── */
+#overlay      { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.72); z-index: 200; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+#overlay.open { display: block; }
+#sheet        { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; background: #1a1510; border-radius: 20px 20px 0 0; border: 1px solid var(--border); border-bottom: none; z-index: 201; max-height: 92vh; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: max(var(--safe-b), 20px); }
+.drag-handle  { padding: 12px 0 6px; display: flex; justify-content: center; }
+.drag-pip     { width: 36px; height: 4px; background: var(--border); border-radius: 999px; }
+.sheet-body   { padding: 0 20px 8px; }
+.sheet-back   { display: flex; align-items: center; gap: 6px; background: none; border: none; color: var(--muted); font-size: 15px; font-family: var(--font-body); cursor: pointer; padding: 0 0 14px; }
+.sheet-back:active { color: var(--amber); }
+.sheet-title  { font-family: var(--font-disp); font-size: 20px; color: var(--amber); margin-bottom: 18px; font-weight: 400; }
+
+/* ── Confirm Dialog ── */
+.confirm-box            { background: var(--red-dim); border: 1px solid var(--red-bdr); border-radius: 14px; padding: 16px; margin-bottom: 14px; text-align: center; }
+.confirm-box p          { font-size: 14px; color: var(--red); margin-bottom: 14px; }
+.confirm-btns           { display: flex; gap: 10px; }
+.confirm-btns button    { flex: 1; padding: 12px; border-radius: var(--radius-sm); font-size: 14px; cursor: pointer; font-family: var(--font-body); border: none; }
+
+/* ── Forms ── */
+.fld              { margin-bottom: 14px; }
+.fld label        { font-size: 11px; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 6px; display: block; }
+.fld input,
+.fld select,
+.fld textarea     { width: 100%; background: var(--inp); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; color: var(--text); font-size: 16px; font-family: var(--font-body); outline: none; -webkit-appearance: none; appearance: none; resize: none; box-sizing: border-box; }
+.fld-row          { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.big-btn          { width: 100%; padding: 16px; border-radius: 14px; font-size: 16px; cursor: pointer; font-family: var(--font-body); margin-top: 4px; border: none; }
+.btn-row          { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.btn-row button   { padding: 14px; border-radius: 14px; font-size: 15px; cursor: pointer; font-family: var(--font-body); border: none; }
+
+/* ── Detail Sheets ── */
+.detail-header { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+.detail-emoji  { font-size: 40px; }
+.detail-title  { font-family: var(--font-disp); font-size: 22px; color: var(--amber); }
+.detail-sub    { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.stat-grid-2   { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.stat-grid-3   { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.stat-cell     { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 8px; text-align: center; }
+.stat-lbl      { font-size: 10px; color: #5a4a38; letter-spacing: .07em; text-transform: uppercase; margin-bottom: 6px; }
+.stat-val      { font-family: var(--font-disp); font-size: 16px; font-weight: 700; }
+.kv-list       { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+.kv-row        { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #1e1812; }
+.kv-row:last-child { border-bottom: none; }
+.kv-key        { font-size: 13px; color: var(--muted); }
+.kv-val        { font-size: 13px; color: var(--text); }
+
+/* ── Sale Form Preview ── */
+.preview-box { background: var(--inp); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; text-align: center; margin-bottom: 16px; }
+
+/* ── Payment Status Toggle ── */
+.pay-toggle           { display: flex; gap: 6px; margin-bottom: 14px; }
+.pay-opt              { flex: 1; padding: 10px 4px; border-radius: 10px; border: 1px solid var(--border); background: var(--inp); color: var(--muted); font-size: 13px; cursor: pointer; font-family: var(--font-body); text-align: center; transition: all .18s; }
+.pay-opt.active-pending  { background: #3a2a10; border-color: #7a5010; color: #e8a050; }
+.pay-opt.active-invoiced { background: var(--blue-dim); border-color: var(--blue-bdr); color: var(--blue); }
+.pay-opt.active-paid     { background: var(--green-dim); border-color: var(--green-bdr); color: var(--green); }
+
+/* ── Home Header ── */
+.home-header { padding: 4px 0 18px; display: flex; align-items: center; gap: 10px; }
+.brand-name  { font-family: var(--font-disp); font-size: 22px; color: var(--amber); letter-spacing: .06em; line-height: 1; }
+.brand-sub   { font-size: 11px; color: #5a4a38; letter-spacing: .12em; text-transform: uppercase; }
+
+/* ── Toast ── */
+#toast      { position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%); z-index: 999; padding: 10px 22px; border-radius: 999px; font-size: 13px; white-space: nowrap; box-shadow: 0 8px 32px rgba(0,0,0,.5); pointer-events: none; opacity: 0; transition: opacity .25s; }
+#toast.show { opacity: 1; }
+#toast.ok   { background: var(--green-dim); border: 1px solid var(--green-bdr); color: var(--green); }
+#toast.err  { background: var(--red-dim);   border: 1px solid var(--red-bdr);   color: var(--red); }
+#toast.info { background: var(--blue-dim);  border: 1px solid var(--blue-bdr);  color: var(--blue); }
+
+/* ── Misc ── */
+.empty-state { text-align: center; padding: 40px 20px; color: var(--dim); font-size: 14px; }
+```
+
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="safe-top"></div>
+
+  <div id="scroll-body">
+    <!-- HOME -->
+    <div id="page-home" class="page active">
+      <div class="home-header">
+        <span style="font-size:28px">🌴</span>
+        <div>
+          <div class="brand-name">TAMR</div>
+          <div class="brand-sub">Date Import · UK Wholesale</div>
+        </div>
+      </div>
+      <div id="home-alerts"></div>
+      <div class="kpi-grid" id="kpi-grid"></div>
+      <div class="insight-strip" id="insight-strip"></div>
+      <div class="sec-head">Active Batches</div>
+      <div id="home-batches"></div>
+      <div class="sec-head" style="margin-top:8px">Recent Sales</div>
+      <div class="card" id="home-sales"></div>
+    </div>
+
+```
+<!-- STOCK -->
+<div id="page-stock" class="page">
+  <div class="pg-head"><h2>Stock</h2><p id="stock-sub"></p></div>
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input id="stock-search" placeholder="Search variety, origin, batch…" oninput="renderStock()">
+  </div>
+  <div class="filter-pills" id="stock-filters"></div>
+  <div id="stock-list"></div>
+</div>
+
+<!-- SALES -->
+<div id="page-sales" class="page">
+  <div class="pg-head"><h2>Sales</h2><p id="sales-sub"></p></div>
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input id="sales-search" placeholder="Search wholesaler, variety…" oninput="renderSales()">
+  </div>
+  <div class="filter-pills" id="sales-filters"></div>
+  <div class="card" id="sales-list"></div>
+</div>
+```
+
+  </div>
+
+  <!-- BOTTOM NAV -->
+
+  <div id="bottom-nav">
+    <div class="nav-inner">
+      <button class="nav-btn active" data-tab="home">
+        <span class="nav-emoji">⊞</span>
+        <span class="nav-label">Overview</span>
+      </button>
+      <button class="nav-btn" data-tab="stock">
+        <span class="nav-emoji">📦</span>
+        <span class="nav-label">Stock</span>
+      </button>
+      <button class="nav-btn" data-tab="sales">
+        <span class="nav-emoji">💷</span>
+        <span class="nav-label">Sales</span>
+      </button>
+      <div class="nav-add">
+        <div class="nav-add-row">
+          <button class="add-s" id="btn-add-stock">+S</button>
+          <button class="add-l" id="btn-add-sale">+£</button>
+        </div>
+        <span class="nav-add-lbl">Add</span>
+      </div>
+      <button class="nav-btn" id="btn-settings">
+        <span class="nav-emoji">⚙️</span>
+        <span class="nav-label">Settings</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- SHEET OVERLAY -->
+
+  <div id="overlay"></div>
+  <div id="sheet">
+    <div class="drag-handle"><div class="drag-pip"></div></div>
+    <div class="sheet-body" id="sheet-body"></div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+'use strict';
+
+// ══════════════════════════════════════════════════════
+//  CONSTANTS
+// ══════════════════════════════════════════════════════
+
+const VARIETIES   = ['Medjool','Deglet Noor','Ajwa','Sukkari','Safawi','Khudri','Zahidi','Barhi'];
+const ORIGINS     = ['Saudi Arabia','UAE','Tunisia','Morocco','Iran','Algeria','Egypt','Iraq'];
+const WHOLESALERS = ['Midland Foods Ltd','Northern Wholesale Co.','Southern Traders','EastWest Imports','Metro Food Group','Crown Distributors'];
+
+const SEED_STOCK = [
+  { id:1, variety:'Medjool',     origin:'Morocco',      weightKg:500, pricePerKg:8.50, dateAdded:'2026-02-10', expiryDate:'2026-08-10', batchRef:'MJ-001', alertKg:100, notes:'Premium grade' },
+  { id:2, variety:'Deglet Noor', origin:'Tunisia',      weightKg:800, pricePerKg:4.20, dateAdded:'2026-02-18', expiryDate:'2026-09-18', batchRef:'DN-001', alertKg:150, notes:'' },
+  { id:3, variety:'Sukkari',     origin:'Saudi Arabia', weightKg:350, pricePerKg:7.80, dateAdded:'2026-03-01', expiryDate:'2026-07-01', batchRef:'SK-001', alertKg:80,  notes:'Keep refrigerated' },
+];
+const SEED_SALES = [
+  { id:1, date:'2026-03-05', stockId:1, variety:'Medjool',     weightKg:100, pricePerKg:11.00, wholesaler:'Midland Foods Ltd',     batchRef:'MJ-001', payStatus:'paid' },
+  { id:2, date:'2026-03-12', stockId:2, variety:'Deglet Noor', weightKg:200, pricePerKg:6.50,  wholesaler:'Northern Wholesale Co.', batchRef:'DN-001', payStatus:'invoiced' },
+  { id:3, date:'2026-03-20', stockId:3, variety:'Sukkari',     weightKg:80,  pricePerKg:10.50, wholesaler:'Southern Traders',       batchRef:'SK-001', payStatus:'pending' },
+];
+
+const VAR_ICONS = { Medjool:'🟤', 'Deglet Noor':'🟡', Ajwa:'⚫', Sukkari:'🟠', Safawi:'🔴', Khudri:'🟤', Zahidi:'🟡', Barhi:'🟡' };
+
+// ══════════════════════════════════════════════════════
+//  DATABASE
+// ══════════════════════════════════════════════════════
+
+const DB = (function () {
+  const STOCK_KEY = 'tamr_stock_v3';
+  const SALES_KEY = 'tamr_sales_v3';
+
+  function load() {
+    try {
+      const stock = JSON.parse(localStorage.getItem(STOCK_KEY)) || JSON.parse(JSON.stringify(SEED_STOCK));
+      const sales = JSON.parse(localStorage.getItem(SALES_KEY)) || JSON.parse(JSON.stringify(SEED_SALES));
+      return { stock, sales };
+    } catch (_) {
+      return { stock: JSON.parse(JSON.stringify(SEED_STOCK)), sales: JSON.parse(JSON.stringify(SEED_SALES)) };
+    }
+  }
+
+  const data = load();
+
+  return {
+    get stock() { return data.stock; },
+    get sales() { return data.sales; },
+    save() {
+      localStorage.setItem(STOCK_KEY, JSON.stringify(data.stock));
+      localStorage.setItem(SALES_KEY, JSON.stringify(data.sales));
+    },
+    setStock(arr) { data.stock = arr; this.save(); },
+    setSales(arr) { data.sales = arr; this.save(); },
+    addStock(item)  { data.stock.unshift(item); this.save(); },
+    addSale(item)   { data.sales.unshift(item); this.save(); },
+    updateStock(id, patch) {
+      const i = data.stock.findIndex(s => s.id === id);
+      if (i > -1) { data.stock[i] = { ...data.stock[i], ...patch }; this.save(); }
+    },
+    updateSale(id, patch) {
+      const i = data.sales.findIndex(s => s.id === id);
+      if (i > -1) { data.sales[i] = { ...data.sales[i], ...patch }; this.save(); }
+    },
+    deleteStock(id) { data.stock = data.stock.filter(s => s.id !== id); data.sales = data.sales.filter(s => s.stockId !== id); this.save(); },
+    deleteSale(id)  { data.sales = data.sales.filter(s => s.id !== id); this.save(); },
+  };
+})();
+
+// ══════════════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════════════
+
+const fmt    = n => `£${Number(n).toFixed(2)}`;
+const fmtKg  = n => `${Number(n).toLocaleString()}kg`;
+const today  = () => new Date().toISOString().slice(0, 10);
+const varIcon = v => VAR_ICONS[v] || '🌴';
+const cap    = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+function enrich() {
+  return DB.stock.map(s => {
+    const sold = DB.sales.filter(x => x.stockId === s.id).reduce((a, x) => a + x.weightKg, 0);
+    return { ...s, sold, remaining: s.weightKg - sold };
+  });
+}
+
+function expiryStatus(dateStr) {
+  if (!dateStr) return null;
+  const days = Math.round((new Date(dateStr) - new Date()) / 86400000);
+  if (days < 0)  return { cls: 'expiry-bad',  txt: 'Expired' };
+  if (days < 30) return { cls: 'expiry-warn', txt: `Expires in ${days}d` };
+  return { cls: 'expiry-ok', txt: `Expires ${dateStr}` };
+}
+
+function payBadgeHTML(status) {
+  const map = { paid: ['pay-paid','Paid'], invoiced: ['pay-invoiced','Invoiced'], pending: ['pay-pending','Pending'] };
+  const [cls, lbl] = map[status] || map.pending;
+  return `<span class="pay-badge ${cls}">${lbl}</span>`;
+}
+
+function calcProfit(sale) {
+  const orig = DB.stock.find(s => s.id === sale.stockId);
+  if (!orig) return { profit: 0, margin: 0 };
+  const profit = sale.weightKg * sale.pricePerKg - sale.weightKg * orig.pricePerKg;
+  const margin = Math.round((sale.pricePerKg - orig.pricePerKg) / sale.pricePerKg * 100);
+  return { profit, margin };
+}
+
+// ── DOM builder ──
+function h(tag, attrs = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'html') el.innerHTML = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(), v);
+    else el.setAttribute(k, v);
+  }
+  for (const c of children) {
+    if (c == null) continue;
+    el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  }
+  return el;
+}
+
+// ── Shared input builders ──
+function mkInput(type, placeholder, value, onChange, inputMode) {
+  const el = document.createElement('input');
+  el.type = type;
+  el.placeholder = placeholder || '';
+  el.value = value || '';
+  Object.assign(el.style, { width:'100%', background:'var(--inp)', border:'1px solid var(--border)', borderRadius:'12px', padding:'14px', color:'var(--text)', fontSize:'16px', fontFamily:'var(--font-body)', outline:'none', WebkitAppearance:'none', appearance:'none', boxSizing:'border-box' });
+  if (inputMode) el.inputMode = inputMode;
+  el.addEventListener('input', e => onChange(e.target.value));
+  return el;
+}
+
+function mkSelect(options, value, onChange) {
+  const el = document.createElement('select');
+  Object.assign(el.style, { width:'100%', background:'var(--inp)', border:'1px solid var(--border)', borderRadius:'12px', padding:'14px', color:'var(--text)', fontSize:'16px', fontFamily:'var(--font-body)', outline:'none', WebkitAppearance:'none', appearance:'none' });
+  options.forEach(o => {
+    const opt = document.createElement('option');
+    opt.value = o; opt.textContent = o;
+    if (o === value || String(o) === String(value)) opt.selected = true;
+    el.appendChild(opt);
+  });
+  el.addEventListener('change', e => onChange(e.target.value));
+  return el;
+}
+
+function mkTextarea(placeholder, value, onChange, rows = 2) {
+  const el = document.createElement('textarea');
+  el.rows = rows; el.placeholder = placeholder || ''; el.value = value || '';
+  Object.assign(el.style, { width:'100%', background:'var(--inp)', border:'1px solid var(--border)', borderRadius:'12px', padding:'14px', color:'var(--text)', fontSize:'16px', fontFamily:'var(--font-body)', outline:'none', WebkitAppearance:'none', resize:'none', boxSizing:'border-box' });
+  el.addEventListener('input', e => onChange(e.target.value));
+  return el;
+}
+
+function mkField(label, input) {
+  const wrap = h('div', { class: 'fld' });
+  wrap.appendChild(h('label', {}, label));
+  wrap.appendChild(input);
+  return wrap;
+}
+
+// ══════════════════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════════════════
+
+let _toastTimer;
+function toast(msg, type = 'ok') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `show ${type}`;
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => { el.className = ''; }, 2800);
+}
+
+// ══════════════════════════════════════════════════════
+//  SHEET SYSTEM
+// ══════════════════════════════════════════════════════
+
+function openSheet(renderFn) {
+  const body = document.getElementById('sheet-body');
+  const sheet = document.getElementById('sheet');
+  body.innerHTML = '';
+  const wrap = document.createElement('div');
+  const back = h('button', { class: 'sheet-back', onClick: closeSheet }, '← Back');
+  wrap.appendChild(back);
+  wrap.appendChild(renderFn());
+  body.appendChild(wrap);
+  sheet.scrollTop = 0;
+  document.getElementById('overlay').classList.add('open');
+}
+
+function closeSheet() {
+  document.getElementById('overlay').classList.remove('open');
+}
+
+document.getElementById('overlay').addEventListener('click', closeSheet);
+
+// ══════════════════════════════════════════════════════
+//  SWIPE TO REVEAL
+// ══════════════════════════════════════════════════════
+
+function makeSwipeable(content, onEdit, onDelete) {
+  const wrap = h('div', { class: 'swipe-container' });
+  const actions = h('div', { class: 'swipe-actions' });
+
+  const editBtn = h('div', { class: 'swipe-btn swipe-edit', onClick: e => { e.stopPropagation(); wrap.classList.remove('swiped'); onEdit(); } });
+  editBtn.innerHTML = '<span>✏️</span><small>Edit</small>';
+
+  const delBtn = h('div', { class: 'swipe-btn swipe-delete', onClick: e => { e.stopPropagation(); wrap.classList.remove('swiped'); onDelete(); } });
+  delBtn.innerHTML = '<span>🗑️</span><small>Delete</small>';
+
+  actions.appendChild(editBtn);
+  actions.appendChild(delBtn);
+
+  const inner = h('div', { class: 'swipe-content' });
+  inner.appendChild(content);
+
+  let startX = 0, startY = 0, moving = false;
+  inner.addEventListener('touchstart', e => { startX = e.touches[0].clientX; startY = e.touches[0].clientY; moving = false; }, { passive: true });
+  inner.addEventListener('touchmove', e => {
+    const dx = e.touches[0].clientX - startX;
+    const dy = e.touches[0].clientY - startY;
+    if (!moving && Math.abs(dy) > Math.abs(dx)) return;
+    moving = true;
+    if (dx < -10) {
+      // close all other open swipes
+      document.querySelectorAll('.swipe-container.swiped').forEach(c => { if (c !== wrap) c.classList.remove('swiped'); });
+      wrap.classList.add('swiped');
+    }
+    if (dx > 10) wrap.classList.remove('swiped');
+  }, { passive: true });
+
+  wrap.appendChild(actions);
+  wrap.appendChild(inner);
+  return wrap;
+}
+
+// ══════════════════════════════════════════════════════
+//  CONFIRM DELETE
+// ══════════════════════════════════════════════════════
+
+function confirmDelete(msg, onConfirm) {
+  openSheet(() => {
+    const wrap = h('div', {});
+    wrap.appendChild(h('div', { class: 'sheet-title' }, 'Confirm Delete'));
+    const box = h('div', { class: 'confirm-box' });
+    box.appendChild(h('p', {}, msg));
+    const btns = h('div', { class: 'confirm-btns' });
+    btns.appendChild(h('button', { style: { background: 'var(--surface)', color: 'var(--muted)' }, onClick: closeSheet }, 'Cancel'));
+    btns.appendChild(h('button', { style: { background: 'var(--red-dim)', color: 'var(--red)' }, onClick: () => { onConfirm(); closeSheet(); } }, '🗑 Delete'));
+    box.appendChild(btns);
+    wrap.appendChild(box);
+    return wrap;
+  });
+}
+
+// ══════════════════════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════════════════════
+
+let currentTab = 'home';
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn[data-tab]').forEach(b => b.classList.remove('active'));
+  document.getElementById(`page-${tab}`).classList.add('active');
+  document.querySelector(`[data-tab="${tab}"]`)?.classList.add('active');
+  document.getElementById('scroll-body').scrollTop = 0;
+  renderTab(tab);
+}
+
+function renderTab(tab) {
+  if (tab === 'home')  renderHome();
+  if (tab === 'stock') renderStock();
+  if (tab === 'sales') renderSales();
+}
+
+document.querySelectorAll('.nav-btn[data-tab]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+document.getElementById('btn-add-stock').addEventListener('click', () => openSheet(() => stockForm(null)));
+document.getElementById('btn-add-sale').addEventListener('click',  () => openSheet(() => saleForm(null)));
+document.getElementById('btn-settings').addEventListener('click',  () => openSheet(renderSettings));
+
+// ══════════════════════════════════════════════════════
+//  HOME TAB
+// ══════════════════════════════════════════════════════
+
+function renderHome() {
+  const enriched     = enrich();
+  const totalValue   = enriched.reduce((a, s) => a + s.remaining * s.pricePerKg, 0);
+  const totalRev     = DB.sales.reduce((a, s) => a + s.weightKg * s.pricePerKg, 0);
+  const totalCost    = DB.sales.reduce((a, s) => { const o = DB.stock.find(x => x.id === s.stockId); return a + (o ? s.weightKg * o.pricePerKg : 0); }, 0);
+  const totalProfit  = totalRev - totalCost;
+  const totalKgSold  = DB.sales.reduce((a, s) => a + s.weightKg, 0);
+  const margin       = totalRev ? Math.round(totalProfit / totalRev * 100) : 0;
+  const lowStock     = enriched.filter(s => s.remaining > 0 && s.remaining <= (s.alertKg || 100));
+  const outstanding  = DB.sales.filter(s => s.payStatus !== 'paid').reduce((a, s) => a + s.weightKg * s.pricePerKg, 0);
+  const thisMonth    = new Date().toISOString().slice(0, 7);
+  const monthRev     = DB.sales.filter(s => s.date.startsWith(thisMonth)).reduce((a, s) => a + s.weightKg * s.pricePerKg, 0);
+
+  // Top wholesaler
+  const wMap = {};
+  DB.sales.forEach(s => { wMap[s.wholesaler] = (wMap[s.wholesaler] || 0) + s.weightKg * s.pricePerKg; });
+  const topW = Object.entries(wMap).sort((a, b) => b[1] - a[1])[0];
+
+  // Best margin variety
+  const vMap = {};
+  DB.sales.forEach(s => {
+    const o = DB.stock.find(x => x.id === s.stockId);
+    if (!o) return;
+    if (!vMap[s.variety]) vMap[s.variety] = { rev: 0, cost: 0 };
+    vMap[s.variety].rev  += s.weightKg * s.pricePerKg;
+    vMap[s.variety].cost += s.weightKg * o.pricePerKg;
+  });
+  const topV = Object.entries(vMap).map(([k, v]) => ({ name: k, margin: v.rev ? Math.round((v.rev - v.cost) / v.rev * 100) : 0 })).sort((a, b) => b.margin - a.margin)[0];
+
+  // Alerts
+  const alertsEl = document.getElementById('home-alerts');
+  alertsEl.innerHTML = '';
+  if (lowStock.length > 0) {
+    const al = h('div', { class: 'alert' });
+    al.innerHTML = `<span class="alert-icon">⚠️</span><div><div class="alert-title">Low Stock</div><div class="alert-body">${lowStock.map(s => `${s.variety} — ${fmtKg(s.remaining)}`).join('<br>')}</div></div>`;
+    alertsEl.appendChild(al);
+  }
+  if (outstanding > 0) {
+    const oa = h('div', { class: 'outstanding-alert', onClick: () => switchTab('sales') });
+    oa.innerHTML = `<span style="font-size:20px">💳</span><div><div style="font-size:13px;color:var(--blue);font-weight:600">Outstanding Payments</div><div style="font-size:12px;color:#4a7090;margin-top:2px">${fmt(outstanding)} awaiting payment · tap to view</div></div>`;
+    alertsEl.appendChild(oa);
+  }
+
+  // KPIs
+  const grid = document.getElementById('kpi-grid');
+  grid.innerHTML = '';
+  [
+    { label: 'Stock Value',  value: fmt(totalValue),    sub: 'at cost price',        icon: '📦', color: 'var(--amber)' },
+    { label: 'Revenue',      value: fmt(totalRev),       sub: `${DB.sales.length} sales`, icon: '💷', color: 'var(--green)' },
+    { label: 'Gross Profit', value: fmt(totalProfit),    sub: `${margin}% margin`,   icon: '📈', color: totalProfit >= 0 ? 'var(--green)' : 'var(--red)' },
+    { label: 'Kg Sold',      value: fmtKg(totalKgSold),  sub: 'total dispatched',    icon: '⚖️', color: '#a8c0e8' },
+  ].forEach(k => {
+    const c = h('div', { class: 'kpi-card' });
+    c.innerHTML = `<div class="kpi-icon">${k.icon}</div><div class="kpi-lbl">${k.label}</div><div class="kpi-val" style="color:${k.color}">${k.value}</div><div class="kpi-sub">${k.sub}</div>`;
+    grid.appendChild(c);
+  });
+
+  // Insights
+  const ins = document.getElementById('insight-strip');
+  ins.innerHTML = '';
+  [
+    { lbl: 'This Month', val: fmt(monthRev),                              sub: 'revenue' },
+    { lbl: 'Top Buyer',  val: topW ? topW[0].split(' ')[0] : '—',         sub: topW ? fmt(topW[1]) : 'no sales' },
+    { lbl: 'Best Margin',val: topV ? `${topV.margin}%` : '—',             sub: topV ? topV.name : 'no sales' },
+  ].forEach(x => {
+    const c = h('div', { class: 'insight' });
+    c.innerHTML = `<div class="insight-lbl">${x.lbl}</div><div class="insight-val">${x.val}</div><div class="insight-sub">${x.sub}</div>`;
+    ins.appendChild(c);
+  });
+
+  // Active batches
+  const bEl = document.getElementById('home-batches');
+  bEl.innerHTML = '';
+  enriched.filter(s => s.remaining > 0).forEach(s => {
+    bEl.appendChild(makeSwipeable(
+      batchCardEl(s),
+      () => openSheet(() => stockForm(s.id)),
+      () => confirmDelete(`Delete batch ${s.batchRef}? Related sales will also be removed.`, () => { DB.deleteStock(s.id); renderHome(); toast('Batch deleted'); })
+    ));
+  });
+
+  // Recent sales
+  const sEl = document.getElementById('home-sales');
+  sEl.innerHTML = '';
+  if (DB.sales.length === 0) {
+    sEl.appendChild(h('div', { class: 'empty-state' }, 'No sales yet'));
+  } else {
+    DB.sales.slice(0, 5).forEach((s, i) => sEl.appendChild(saleRowEl(s, i, false, () => openSheet(() => saleDetailSheet(s.id)))));
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  STOCK TAB
+// ══════════════════════════════════════════════════════
+
+let stockFilter = 'All';
+
+function renderStock() {
+  const enriched = enrich();
+  const varieties = ['All', ...new Set(enriched.map(s => s.variety))];
+
+  // Filter pills
+  const filterEl = document.getElementById('stock-filters');
+  filterEl.innerHTML = '';
+  varieties.forEach(p => {
+    filterEl.appendChild(h('div', { class: 'pill' + (stockFilter === p ? ' active' : ''), onClick: () => { stockFilter = p; renderStock(); } }, p));
+  });
+
+  const q = (document.getElementById('stock-search')?.value || '').toLowerCase();
+  const filtered = enriched.filter(s => {
+    const matchQ = !q || s.variety.toLowerCase().includes(q) || s.origin.toLowerCase().includes(q) || s.batchRef.toLowerCase().includes(q);
+    const matchV = stockFilter === 'All' || s.variety === stockFilter;
+    return matchQ && matchV;
+  });
+
+  document.getElementById('stock-sub').textContent = `${filtered.length} batch${filtered.length !== 1 ? 'es' : ''} · ${fmtKg(filtered.reduce((a, s) => a + s.remaining, 0))} remaining`;
+
+  const list = document.getElementById('stock-list');
+  list.innerHTML = '';
+  if (!filtered.length) { list.appendChild(h('div', { class: 'empty-state' }, 'No batches found')); return; }
+
+  filtered.forEach(s => {
+    list.appendChild(makeSwipeable(
+      batchCardEl(s),
+      () => openSheet(() => stockForm(s.id)),
+      () => confirmDelete(`Delete batch ${s.batchRef}? Related sales will also be removed.`, () => { DB.deleteStock(s.id); renderStock(); toast('Batch deleted'); })
+    ));
+  });
+}
+
+// ══════════════════════════════════════════════════════
+//  SALES TAB
+// ══════════════════════════════════════════════════════
+
+let salesFilter = 'All';
+
+function renderSales() {
+  const statusPills = ['All', 'Pending', 'Invoiced', 'Paid'];
+  const filterEl = document.getElementById('sales-filters');
+  filterEl.innerHTML = '';
+  statusPills.forEach(p => {
+    filterEl.appendChild(h('div', { class: 'pill' + (salesFilter === p ? ' active' : ''), onClick: () => { salesFilter = p; renderSales(); } }, p));
+  });
+
+  const q = (document.getElementById('sales-search')?.value || '').toLowerCase();
+  const filtered = DB.sales.filter(s => {
+    const matchQ = !q || s.variety.toLowerCase().includes(q) || s.wholesaler.toLowerCase().includes(q) || s.batchRef.toLowerCase().includes(q);
+    const matchS = salesFilter === 'All' || s.payStatus === salesFilter.toLowerCase();
+    return matchQ && matchS;
+  });
+
+  const totalRev = filtered.reduce((a, s) => a + s.weightKg * s.pricePerKg, 0);
+  document.getElementById('sales-sub').textContent = `${filtered.length} sale${filtered.length !== 1 ? 's' : ''} · ${fmt(totalRev)}`;
+
+  const list = document.getElementById('sales-list');
+  list.innerHTML = '';
+  if (!filtered.length) { list.appendChild(h('div', { class: 'empty-state' }, 'No sales found')); return; }
+
+  filtered.forEach((s, i) => {
+    list.appendChild(makeSwipeable(
+      saleRowEl(s, i, true, () => openSheet(() => saleDetailSheet(s.id))),
+      () => openSheet(() => saleForm(s.id)),
+      () => confirmDelete(`Delete this ${s.variety} sale to ${s.wholesaler}?`, () => { DB.deleteSale(s.id); renderSales(); toast('Sale deleted'); })
+    ));
+  });
+}
+
+// ══════════════════════════════════════════════════════
+//  SHARED UI ELEMENTS
+// ══════════════════════════════════════════════════════
+
+function batchCardEl(s) {
+  const pct = Math.min(100, (s.sold / s.weightKg) * 100);
+  const low = s.remaining <= (s.alertKg || 100);
+  const exp = expiryStatus(s.expiryDate);
+
+  const wrap = h('div', { class: 'batch-card' });
+  const top  = h('div', { class: 'batch-top' });
+  const left = h('div', { class: 'batch-left' });
+
+  left.appendChild(h('span', { class: 'batch-emoji' }, varIcon(s.variety)));
+  const info = h('div', {});
+  info.appendChild(h('div', { class: 'batch-name' }, s.variety));
+  info.appendChild(h('div', { class: 'batch-origin' }, s.origin));
+  info.appendChild(h('div', { class: 'batch-ref' }, s.batchRef));
+  if (exp) info.innerHTML += `<span class="expiry-tag ${exp.cls}">${exp.txt}</span>`;
+  left.appendChild(info);
+  top.appendChild(left);
+
+  const right = h('div', {});
+  right.appendChild(h('div', { class: 'batch-val' }, fmt(s.remaining * s.pricePerKg)));
+  right.appendChild(h('div', { class: 'batch-cost' }, `${fmt(s.pricePerKg)}/kg cost`));
+  top.appendChild(right);
+  wrap.appendChild(top);
+
+  const bar = h('div', { class: 'progress-bar' });
+  bar.appendChild(h('div', { class: 'progress-fill', style: { width: `${pct}%`, background: low ? '#c8923a' : '#4a9a6a' } }));
+  wrap.appendChild(bar);
+
+  const footer = h('div', { class: 'batch-footer' });
+  footer.appendChild(h('span', { style: { color: '#5a4a38' } }, `Sold: ${fmtKg(s.sold)}`));
+  footer.appendChild(h('span', { style: { color: low ? '#e8a050' : 'var(--green)', fontWeight: '600' } }, `${fmtKg(s.remaining)} remaining`));
+  wrap.appendChild(footer);
+  return wrap;
+}
+
+function saleRowEl(sale, i, showProfit, onClick) {
+  const { profit } = calcProfit(sale);
+  const row  = h('div', { class: 'sale-row', onClick });
+  const left = h('div', { class: 'sale-left' });
+  left.appendChild(h('span', { class: 'sale-emoji' }, varIcon(sale.variety)));
+  const info = h('div', {});
+  info.appendChild(h('div', { class: 'sale-variety' }, sale.variety));
+  info.innerHTML += `<div class="sale-meta">${sale.wholesaler.split(' ').slice(0, 2).join(' ')} · ${sale.date}</div>`;
+  info.innerHTML += payBadgeHTML(sale.payStatus);
+  left.appendChild(info);
+  row.appendChild(left);
+
+  const right = h('div', {});
+  right.appendChild(h('div', { class: 'sale-amount' }, fmt(sale.weightKg * sale.pricePerKg)));
+  if (showProfit) {
+    right.appendChild(h('div', { class: 'sale-right-sub', style: { color: profit >= 0 ? '#4a8a5a' : '#8a4a4a' } }, `+${fmt(profit)}`));
+  } else {
+    right.appendChild(h('div', { class: 'sale-right-sub', style: { color: '#5a4a38' } }, fmtKg(sale.weightKg)));
+  }
+  row.appendChild(right);
+  return row;
+}
+
+// ══════════════════════════════════════════════════════
+//  STOCK FORM (Add + Edit)
+// ══════════════════════════════════════════════════════
+
+function stockForm(editId) {
+  const existing     = editId ? DB.stock.find(s => s.id === editId) : null;
+  const enrichedItem = editId ? enrich().find(s => s.id === editId) : null;
+  const state = existing
+    ? { ...existing }
+    : { variety: VARIETIES[0], origin: ORIGINS[0], weightKg: '', pricePerKg: '', dateAdded: today(), expiryDate: '', batchRef: '', alertKg: '100', notes: '' };
+
+  const wrap = h('div', {});
+  wrap.appendChild(h('div', { class: 'sheet-title' }, existing ? `Edit ${existing.batchRef}` : 'Add Stock Batch'));
+
+  if (existing && enrichedItem) {
+    const info = h('div', { style: { background: '#1a1208', border: '1px solid var(--border)', borderRadius: '12px', padding: '10px 14px', marginBottom: '14px', fontSize: '12px', color: 'var(--muted)' } });
+    info.textContent = `${fmtKg(enrichedItem.sold)} sold · ${fmtKg(enrichedItem.remaining)} remaining`;
+    wrap.appendChild(info);
+  }
+
+  wrap.appendChild(mkField('Batch Reference', mkInput('text', 'e.g. MJ-002', state.batchRef, v => state.batchRef = v)));
+  wrap.appendChild(mkField('Variety',         mkSelect(VARIETIES, state.variety, v => state.variety = v)));
+  wrap.appendChild(mkField('Origin Country',  mkSelect(ORIGINS,   state.origin,  v => state.origin  = v)));
+
+  const row1 = h('div', { class: 'fld-row' });
+  row1.appendChild(mkField('Weight (kg)',   mkInput('number', '500',  state.weightKg,   v => state.weightKg   = v, 'decimal')));
+  row1.appendChild(mkField('Cost / kg (£)', mkInput('number', '8.50', state.pricePerKg, v => state.pricePerKg = v, 'decimal')));
+  wrap.appendChild(row1);
+
+  const row2 = h('div', { class: 'fld-row' });
+  const dateInp   = mkInput('date', '', state.dateAdded,  v => state.dateAdded  = v); dateInp.value  = state.dateAdded;
+  const expiryInp = mkInput('date', '', state.expiryDate, v => state.expiryDate = v); expiryInp.value = state.expiryDate;
+  row2.appendChild(mkField('Date Received', dateInp));
+  row2.appendChild(mkField('Expiry Date',   expiryInp));
+  wrap.appendChild(row2);
+
+  wrap.appendChild(mkField('Low Stock Alert (kg)', mkInput('number', '100', state.alertKg, v => state.alertKg = v, 'decimal')));
+  wrap.appendChild(mkField('Notes', mkTextarea('e.g. Keep refrigerated', state.notes, v => state.notes = v)));
+
+  const btn = h('button', {
+    class: 'big-btn',
+    style: { background: existing ? '#1e3060' : 'var(--green-dim)', border: `1px solid ${existing ? '#2a4090' : 'var(--green-bdr)'}`, color: existing ? 'var(--blue)' : 'var(--green)' },
+    onClick: () => {
+      if (!state.weightKg || !state.pricePerKg || !state.batchRef) { toast('Fill in all fields', 'err'); return; }
+      const patch = { ...state, weightKg: +state.weightKg, pricePerKg: +state.pricePerKg, alertKg: +(state.alertKg || 100) };
+      if (existing) {
+        DB.updateStock(editId, patch);
+        toast('Batch updated ✓');
+      } else {
+        DB.addStock({ ...patch, id: Date.now() });
+        toast('Batch added ✓');
+      }
+      closeSheet();
+      renderTab(currentTab);
+    }
+  }, existing ? 'Save Changes' : 'Add Batch');
+  wrap.appendChild(btn);
+  return wrap;
+}
+
+// ══════════════════════════════════════════════════════
+//  SALE FORM (Add + Edit)
+// ══════════════════════════════════════════════════════
+
+function saleForm(editId) {
+  const existing = editId ? DB.sales.find(s => s.id === editId) : null;
+  const enriched = enrich();
+  const state = existing
+    ? { ...existing, stockId: String(existing.stockId) }
+    : { date: today(), stockId: '', weightKg: '', pricePerKg: '', wholesaler: WHOLESALERS[0], payStatus: 'pending' };
+
+  const wrap = h('div', {});
+  wrap.appendChild(h('div', { class: 'sheet-title' }, existing ? 'Edit Sale' : 'Record Sale'));
+
+  // Batch select
+  const bsel = document.createElement('select');
+  Object.assign(bsel.style, { width:'100%', background:'var(--inp)', border:'1px solid var(--border)', borderRadius:'12px', padding:'14px', color:'var(--text)', fontSize:'16px', fontFamily:'var(--font-body)', outline:'none', WebkitAppearance:'none', appearance:'none' });
+  const placeholder = document.createElement('option');
+  placeholder.value = ''; placeholder.textContent = '— choose batch —';
+  bsel.appendChild(placeholder);
+  enriched.filter(s => s.remaining > 0 || (existing && s.id === existing.stockId)).forEach(s => {
+    const o = document.createElement('option');
+    o.value = s.id;
+    o.textContent = `${s.batchRef} · ${s.variety} · ${fmtKg(s.remaining)} avail`;
+    if (String(s.id) === String(state.stockId)) o.selected = true;
+    bsel.appendChild(o);
+  });
+  bsel.addEventListener('change', e => { state.stockId = e.target.value; updatePreview(); });
+  wrap.appendChild(mkField('Select Batch', bsel));
+  wrap.appendChild(mkField('Wholesaler', mkSelect(WHOLESALERS, state.wholesaler, v => state.wholesaler = v)));
+
+  const row = h('div', { class: 'fld-row' });
+  row.appendChild(mkField('Weight (kg)',       mkInput('number', '100',   state.weightKg,   v => { state.weightKg   = v; updatePreview(); }, 'decimal')));
+  row.appendChild(mkField('Sale Price/kg (£)', mkInput('number', '11.00', state.pricePerKg, v => { state.pricePerKg = v; updatePreview(); }, 'decimal')));
+  wrap.appendChild(row);
+
+  const dateInp = mkInput('date', '', state.date, v => state.date = v);
+  dateInp.value = state.date;
+  wrap.appendChild(mkField('Sale Date', dateInp));
+
+  // Payment status toggle
+  const togWrap = h('div', { class: 'fld' });
+  togWrap.appendChild(h('label', {}, 'Payment Status'));
+  const tog = h('div', { class: 'pay-toggle' });
+  ['pending', 'invoiced', 'paid'].forEach(ps => {
+    const b = h('div', { class: 'pay-opt' + (state.payStatus === ps ? ` active-${ps}` : ''), onClick: () => {
+      state.payStatus = ps;
+      tog.querySelectorAll('.pay-opt').forEach(x => x.className = 'pay-opt');
+      b.className = `pay-opt active-${ps}`;
+    } }, cap(ps));
+    tog.appendChild(b);
+  });
+  togWrap.appendChild(tog);
+  wrap.appendChild(togWrap);
+
+  // Live profit preview
+  const prev = h('div', { class: 'preview-box' });
+  wrap.appendChild(prev);
+
+  function updatePreview() {
+    prev.innerHTML = '';
+    const sel = enriched.find(s => s.id === +state.stockId);
+    if (!sel || !state.weightKg || !state.pricePerKg) return;
+    const revenue = +state.weightKg * +state.pricePerKg;
+    const profit  = +state.weightKg * (+state.pricePerKg - sel.pricePerKg);
+    const mgn     = Math.round((+state.pricePerKg - sel.pricePerKg) / +state.pricePerKg * 100);
+    [
+      { l: 'Revenue', v: fmt(revenue), c: 'var(--green)' },
+      { l: 'Profit',  v: fmt(profit),  c: profit >= 0 ? 'var(--green)' : 'var(--red)' },
+      { l: 'Margin',  v: `${mgn}%`,    c: mgn >= 20 ? 'var(--green)' : mgn >= 10 ? 'var(--amber)' : 'var(--red)' },
+    ].forEach(x => {
+      const cell = h('div', {});
+      cell.innerHTML = `<div class="stat-lbl">${x.l}</div><div class="stat-val" style="color:${x.c};font-size:17px">${x.v}</div>`;
+      prev.appendChild(cell);
+    });
+  }
+  if (existing) updatePreview();
+
+  const btn = h('button', {
+    class: 'big-btn',
+    style: { background: existing ? '#1e3060' : 'var(--orange)', border: 'none', color: existing ? 'var(--blue)' : '#fff' },
+    onClick: () => {
+      if (!state.stockId || !state.weightKg || !state.pricePerKg) { toast('Fill in all fields', 'err'); return; }
+      const item = enriched.find(s => s.id === +state.stockId);
+      if (!item) { toast('Invalid batch', 'err'); return; }
+      const maxKg = existing ? +state.weightKg + item.remaining : item.remaining;
+      if (+state.weightKg > maxKg) { toast(`Only ${fmtKg(maxKg)} available`, 'err'); return; }
+      const patch = { ...state, stockId: +state.stockId, weightKg: +state.weightKg, pricePerKg: +state.pricePerKg, variety: item.variety, batchRef: item.batchRef };
+      if (existing) {
+        DB.updateSale(editId, patch);
+        toast('Sale updated ✓');
+      } else {
+        DB.addSale({ ...patch, id: Date.now() });
+        toast('Sale recorded ✓');
+      }
+      closeSheet();
+      renderTab(currentTab);
+    }
+  }, existing ? 'Save Changes' : 'Record Sale');
+  wrap.appendChild(btn);
+  return wrap;
+}
+
+// ══════════════════════════════════════════════════════
+//  SALE DETAIL SHEET
+// ══════════════════════════════════════════════════════
+
+function saleDetailSheet(id) {
+  const sale = DB.sales.find(s => s.id === id);
+  if (!sale) return h('div', {}, 'Sale not found');
+  const orig = DB.stock.find(s => s.id === sale.stockId);
+  const { profit, margin } = calcProfit(sale);
+
+  const wrap = h('div', {});
+  const hdr  = h('div', { class: 'detail-header' });
+  hdr.appendChild(h('span', { class: 'detail-emoji' }, varIcon(sale.variety)));
+  hdr.innerHTML += `<div><div class="detail-title">${sale.variety}</div><div class="detail-sub">${sale.wholesaler}</div><div style="margin-top:6px">${payBadgeHTML(sale.payStatus)}</div></div>`;
+  wrap.appendChild(hdr);
+
+  const sg = h('div', { class: 'stat-grid-2' });
+  [
+    { l: 'Revenue', v: fmt(sale.weightKg * sale.pricePerKg), c: 'var(--green)' },
+    { l: 'Profit',  v: fmt(profit),  c: profit >= 0 ? 'var(--green)' : 'var(--red)' },
+    { l: 'Margin',  v: `${margin}%`, c: margin >= 20 ? 'var(--green)' : margin >= 10 ? 'var(--amber)' : 'var(--red)' },
+    { l: 'Weight',  v: fmtKg(sale.weightKg), c: 'var(--text)' },
+  ].forEach(x => {
+    const cell = h('div', { class: 'stat-cell' });
+    cell.innerHTML = `<div class="stat-lbl">${x.l}</div><div class="stat-val" style="color:${x.c};font-size:20px">${x.v}</div>`;
+    sg.appendChild(cell);
+  });
+  wrap.appendChild(sg);
+
+  const kv = h('div', { class: 'kv-list' });
+  [
+    ['Date',        sale.date],
+    ['Batch',       sale.batchRef],
+    ['Sale Price',  `${fmt(sale.pricePerKg)}/kg`],
+    ['Cost Price',  orig ? `${fmt(orig.pricePerKg)}/kg` : '—'],
+  ].forEach(([k, v]) => {
+    const row = h('div', { class: 'kv-row' });
+    row.appendChild(h('span', { class: 'kv-key' }, k));
+    row.appendChild(h('span', { class: 'kv-val', style: { fontFamily: k === 'Batch' ? 'monospace' : 'var(--font-body)', color: k === 'Batch' ? 'var(--orange)' : 'var(--text)' } }, v));
+    kv.appendChild(row);
+  });
+  wrap.appendChild(kv);
+
+  // Quick payment status update
+  wrap.appendChild(h('div', { class: 'sec-head', style: { marginBottom: '8px' } }, 'Update Payment Status'));
+  const tog = h('div', { class: 'pay-toggle' });
+  ['pending', 'invoiced', 'paid'].forEach(ps => {
+    const b = h('div', { class: 'pay-opt' + (sale.payStatus === ps ? ` active-${ps}` : ''), onClick: () => {
+      DB.updateSale(id, { payStatus: ps });
+      renderTab(currentTab);
+      tog.querySelectorAll('.pay-opt').forEach(x => x.className = 'pay-opt');
+      b.className = `pay-opt active-${ps}`;
+      toast(`Marked as ${ps} ✓`);
+    } }, cap(ps));
+    tog.appendChild(b);
+  });
+  wrap.appendChild(tog);
+
+  const btns = h('div', { class: 'btn-row' });
+  btns.appendChild(h('button', { style: { background: '#1e3060', color: 'var(--blue)' }, onClick: () => openSheet(() => saleForm(id)) }, '✏️ Edit'));
+  btns.appendChild(h('button', { style: { background: 'var(--red-dim)', color: 'var(--red)' }, onClick: () => confirmDelete('Delete this sale?', () => { DB.deleteSale(id); renderTab(currentTab); toast('Sale deleted'); }) }, '🗑 Delete'));
+  wrap.appendChild(btns);
+  return wrap;
+}
+
+// ══════════════════════════════════════════════════════
+//  SETTINGS SHEET
+// ══════════════════════════════════════════════════════
+
+function renderSettings() {
+  const wrap = h('div', {});
+  wrap.appendChild(h('div', { class: 'sheet-title' }, 'Settings'));
+
+  function settingsCard(children) {
+    const card = h('div', { class: 'card', style: { padding: '16px', marginBottom: '16px' } });
+    children.forEach(c => card.appendChild(c));
+    return card;
+  }
+
+  // Backup
+  wrap.appendChild(h('div', { class: 'sec-head' }, 'Backup'));
+  wrap.appendChild(settingsCard([
+    h('p', { style: { fontSize: '13px', color: 'var(--muted)', marginBottom: '14px' } }, 'Export all stock and sales as a JSON file. Save to Files or email to yourself.'),
+    h('button', { class: 'big-btn', style: { background: 'var(--green-dim)', border: '1px solid var(--green-bdr)', color: 'var(--green)' }, onClick: exportData }, '⬇ Export JSON Backup'),
+  ]));
+
+  // Restore
+  wrap.appendChild(h('div', { class: 'sec-head' }, 'Restore'));
+  const ta = document.createElement('textarea');
+  ta.rows = 4; ta.placeholder = '{"stock":[…],"sales":[…]}';
+  Object.assign(ta.style, { width:'100%', background:'var(--inp)', border:'1px solid var(--border)', borderRadius:'12px', padding:'14px', color:'var(--text)', fontSize:'14px', fontFamily:'monospace', outline:'none', resize:'none', boxSizing:'border-box', marginBottom:'12px' });
+  wrap.appendChild(settingsCard([
+    h('p', { style: { fontSize: '13px', color: 'var(--muted)', marginBottom: '14px' } }, 'Paste a previously exported backup below to restore your data. This replaces all current data.'),
+    ta,
+    h('button', { class: 'big-btn', style: { background: 'var(--blue-dim)', border: '1px solid var(--blue-bdr)', color: 'var(--blue)' }, onClick: () => importData(ta.value) }, '⬆ Import & Restore'),
+  ]));
+
+  // Danger zone
+  wrap.appendChild(h('div', { class: 'sec-head' }, 'Danger Zone'));
+  wrap.appendChild(settingsCard([
+    h('p', { style: { fontSize: '13px', color: 'var(--muted)', marginBottom: '14px' } }, 'Permanently delete all stock and sales data. This cannot be undone.'),
+    h('button', { class: 'big-btn', style: { background: 'var(--red-dim)', border: '1px solid var(--red-bdr)', color: 'var(--red)' }, onClick: () => confirmDelete('Delete ALL data? This cannot be undone.', () => { DB.setStock([]); DB.setSales([]); renderTab(currentTab); toast('All data cleared', 'err'); }) }, '🗑 Clear All Data'),
+  ]));
+
+  return wrap;
+}
+
+// ══════════════════════════════════════════════════════
+//  EXPORT / IMPORT
+// ══════════════════════════════════════════════════════
+
+function exportData() {
+  try {
+    const json = JSON.stringify({ stock: DB.stock, sales: DB.sales }, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url; a.download = `tamr-backup-${today()}.json`;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a); URL.revokeObjectURL(url);
+    toast('Backup exported ✓', 'info');
+  } catch (_) {
+    toast('Export failed', 'err');
+  }
+}
+
+function importData(text) {
+  const txt = (text || '').trim();
+  if (!txt) { toast('Paste JSON first', 'err'); return; }
+  try {
+    const parsed = JSON.parse(txt);
+    if (!Array.isArray(parsed.stock) || !Array.isArray(parsed.sales)) { toast('Invalid backup format', 'err'); return; }
+    DB.setStock(parsed.stock);
+    DB.setSales(parsed.sales);
+    toast(`Imported ${DB.stock.length} batches, ${DB.sales.length} sales ✓`, 'info');
+  } catch (_) {
+    toast('Invalid JSON — check and try again', 'err');
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  BOOT
+// ══════════════════════════════════════════════════════
+
+renderHome();
+</script>
+
+</body>
+</html>
